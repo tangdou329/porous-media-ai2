@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>多孔介质渗流力学研究助手</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Arial, "Microsoft YaHei", sans-serif;
+      color: #18212f;
+      background: #f5f7fb;
+    }
+
+    .page {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 22px;
+      background: #ffffff;
+      border-bottom: 1px solid #dde3ee;
+    }
+
+    .title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .status {
+      font-size: 13px;
+      color: #5d6b82;
+      white-space: nowrap;
+    }
+
+    .sdk-frame {
+      flex: 1;
+      width: 100%;
+      min-height: 680px;
+      border: 0;
+      background: #ffffff;
+    }
+
+    @media (max-width: 640px) {
+      .header {
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 12px 16px;
+      }
+
+      .status {
+        white-space: normal;
+      }
+
+      .sdk-frame {
+        min-height: calc(100vh - 88px);
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="header">
+      <h1 class="title">多孔介质渗流力学研究助手</h1>
+      <div class="status" id="status">等待 Web SDK 初始化</div>
+    </header>
+
+    <iframe
+      id="coze-web-sdk"
+      class="sdk-frame"
+      src="https://sdk.coze.site"
+      allow="microphone">
+    </iframe>
+  </main>
+
+  <script>
+    const cozeWebSDK = document.getElementById("coze-web-sdk");
+    const statusText = document.getElementById("status");
+    const COZE_WEB_SDK_ORIGIN = "https://sdk.coze.site";
+
+    const COZE_TOKEN = "pat_zaCZwz8hYODneaUlIEARRjiLtokR3kVdZUMnrAEBbnO5NfmD2EhzccolEXLAqDZP";
+    const COZE_PROJECT_ID = "7640891254762684470";
+
+    function updateStatus(text) {
+      statusText.textContent = text;
+    }
+
+    window.addEventListener("message", (event) => {
+      if (event.origin !== COZE_WEB_SDK_ORIGIN) {
+        return;
+      }
+
+      const data = event.data;
+
+      if (data.type === "IFRAME_READY") {
+        updateStatus("Web SDK 已就绪，正在连接智能体");
+
+        cozeWebSDK.contentWindow.postMessage(
+          {
+            type: "INIT",
+            payload: {
+              token: COZE_TOKEN,
+              projectId: COZE_PROJECT_ID
+            }
+          },
+          COZE_WEB_SDK_ORIGIN
+        );
+      }
+
+      if (data.type === "TOKEN_REFRESH") {
+        cozeWebSDK.contentWindow.postMessage(
+          {
+            type: "UPDATE_TOKEN",
+            payload: {
+              token: COZE_TOKEN
+            }
+          },
+          COZE_WEB_SDK_ORIGIN
+        );
+      }
+
+      if (data.type === "INIT_SUCCESS") {
+        updateStatus("智能体已连接");
+      }
+
+      if (data.type === "INIT_ERROR") {
+        updateStatus("连接失败，请检查 Token 和 Project ID");
+      }
+    });
+  </script>
+</body>
+</html>
